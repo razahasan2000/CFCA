@@ -1,144 +1,43 @@
-# CFCA: Consistent Feature Contribution Aggregation
+# CFCA | When stable rankings miss conditional features
 
-A unified verification framework for detecting hidden safety risks in autonomous systems.
+This replication evaluates Consistent Feature Contribution Aggregation as a descriptive screen for model behaviour. Global importance is standard mean absolute TreeSHAP. A flagged feature is a candidate for inspection. The results do not establish safety, causality or a controlled false discovery rate.
 
-## Overview
+## Reproduce the revised study
 
-This repository contains the full experimental pipeline for the CFCA framework, validated on the UCI Sensorless Drive Diagnosis dataset (n=58,509, 48 features), UCI SECOM semiconductor dataset (1,567 samples, 446 features), real KITTI object detection dataset (7,481 images), and synthetic KITTI perception fusion data. CFCA achieves near-perfect bootstrap stability (BSI=0.9955 vs PFI 0.1871) and identifies "Black Swan" features globally unimportant but locally critical in edge cases. Benchmark comparison against LIME, FLocalX, GLEAMS, GLocalX, and PFI confirms CFCA's stability advantage across all alternative methods.
-
-## Repository Structure
-
-```
-CFCA-GitHub/
-├── run_experiments_batched.py      # Main experiment runner (11 experiments)
-├── run_exp15.py                    # Benchmark comparison (LIME, GLEAMS, FLocalX, GLocalX)
-├── generate_all_figures.py         # Figure generator from JSON results (11 figures)
-├── requirements.txt                # Python dependencies
-├── data/                           # Datasets (Sensorless Drive, SECOM)
-├── kitti_raw/                      # Real KITTI object detection data
-│   ├── images/
-│   │   ├── train/                  # Training images
-│   │   └── val/                    # Validation images
-│   ├── labels/
-│   │   ├── train/                  # YOLO-format labels
-│   │   └── val/
-│   └── kitti.yaml                  # KITTI dataset config
-├── results/                        # Experiment results (JSON)
-│   ├── exp1_results.json           # Narrative Disconnect
-│   ├── exp2_results.json           # Bootstrap Stability
-│   ├── exp3_results.json           # Hidden Risk Detection
-│   ├── exp4_results.json           # Actionability (RFE)
-│   ├── exp5_results.json           # Correlation Stress Test
-│   ├── exp6_results.json           # Sensitivity Analysis
-│   ├── exp7_results.json           # SECOM Semiconductor Audit
-│   ├── exp8_results.json           # Simulated KITTI Fusion
-│   ├── exp9_results.json           # Sensor Noise Robustness
-│   ├── exp10_results.json          # Real KITTI Perception Fusion
-│   ├── exp11_results.json          # Ablation Study
-│   └── exp15_results.json          # Benchmark Comparison (LIME, GLEAMS, FLocalX, GLocalX)
-├── figures/                        # Publication-quality figures
-│   ├── figure1_narrative_disconnect.png
-│   ├── figure2_stability.png
-│   ├── figure3_actionability.png
-│   ├── figure4_class_specific.png
-│   ├── figure5_correlation_stress.png
-│   ├── figure6_sensitivity_heatmap.png
-│   ├── figure7_secom_audit.png
-│   ├── figure8_kitti.png
-│   ├── figure9_noise_robustness.png
-│   ├── figure10_ablation.png
-│   └── figure11_benchmark.png
-```
-
-## Quick Start
-
-### 1. Install Dependencies
+Use Python 3.12 in a fresh environment. Run from the repository root on the master branch. Input files are already in data/. The four experiment commands overwrite their corresponding JSON outputs. Run verify.py first to check the archived results.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements-audit.txt
+python verify.py
+python audit.py
+python secom_audit.py
+python controls.py
+python followup.py
+python verify.py
+python analysis_figures.py
 ```
 
-### 2. Download Data
+The scripts use up to four joblib workers. Tested on Python 3.12.16. Small numerical differences can affect tied ranks. The verification script checks the original input bytes, so use LF line endings. It also checks a duplicate-column counterexample, screen behaviour and stored summaries. Each refit checks TreeSHAP additivity.
 
-**Sensorless Drive Diagnosis** (auto-downloaded on first run):
-- 58,509 samples, 48 features, 11 motor fault classes
-- Source: [UCI ML Repository](https://archive.ics.uci.edu/dataset/529/sensorless+drive+diagnosis)
+## Results
 
-**SECOM** (auto-downloaded on first run):
-- 1,567 samples, 591 features (446 after preprocessing), 6.6% failure rate
-- Source: [UCI ML Repository](https://archive.ics.uci.edu/dataset/152/secom)
+- [Drive](drive_audit.json) uses 6,000 training rows, 600 discovery rows and 600 confirmation rows from [UCI Sensorless Drive Diagnosis](https://doi.org/10.24432/C5VP5F). Across 20 bootstrap refits, mean pairwise rank correlation was 0.961 for SHAP, 0.583 for five-repeat accuracy PFI and 0.463 for its first repeat. With global exclusion 15, local top three and at least three hits, one feature-fit pair passed discovery and none repeated.
+- [SECOM](secom_audit.json) uses 967 training rows and two 300-row audit sets from [UCI SECOM](https://doi.org/10.24432/C54305). After training-pool filtering, 450 columns remained. Mean rank correlation was 0.258. One of three discovery pairs repeated with global exclusion 150, top three and three hits.
+- [Controls](controls.json) contain 100 fits with seeds 0–19 at five gate probabilities. The repeated screen excluding five missed the conditional feature in all 80 positive fits. At zero gate probability all columns outside the four main predictors are irrelevant.
+- [Follow-up](followup.json) uses fresh seeds 100–119. Excluding four instead of five increased conditional feature recovery from 3 to 59 of 80. This was exploratory. For two review slots after excluding four, mean magnitude recovered the conditional feature most often and peak magnitude recovered the gate most often.
 
-**Real KITTI** (~390 MB, downloaded automatically):
-- 7,481 training + 1,496 validation images, YOLO-format bounding box labels
-- Source: [Ultralytics KITTI](https://github.com/ultralytics/assets/releases/download/v0.0.0/kitti.zip)
-- Extracted to `kitti_raw/` on first run of Experiment 10
+![Rank stability across refits](stability.png)
 
-### 3. Run Experiments
+![Sensitivity to the global cutoff](cutoff.png)
 
-```bash
-# Run individual experiments (1-10)
-python run_experiments_batched.py 1    # Narrative Disconnect (Sensorless Drive)
-python run_experiments_batched.py 2    # Bootstrap Stability (Sensorless Drive)
-python run_experiments_batched.py 3    # Hidden Risk Detection (Sensorless Drive)
-python run_experiments_batched.py 4    # Actionability via RFE (Covertype)
-python run_experiments_batched.py 5    # Correlation Stress Test (Sensorless Drive)
-python run_experiments_batched.py 6    # Sensitivity Analysis (Sensorless Drive)
-python run_experiments_batched.py 7    # SECOM Semiconductor Audit (446 features)
-python run_experiments_batched.py 8    # Simulated KITTI Perception Fusion
-python run_experiments_batched.py 9    # Sensor Noise Robustness (Sensorless Drive)
-python run_experiments_batched.py 10   # Real KITTI Perception Fusion
-python run_experiments_batched.py 11   # Ablation Study (incremental CFCA components)
-python run_experiments_batched.py 15   # Benchmark Comparison (CFCA vs LIME/GLEAMS/FLocalX/GLocalX)
+## Reading the outputs
 
-# Run all experiments sequentially
-python run_experiments_batched.py all
-```
+All real feature IDs are one-based. Each JSON contains summary and fits. Drive keys g-k-mD and g-k-mC store the discovery and confirmation feature lists. Summary entries give discovery count, intersection count and intersection frequencies by feature. SECOM D and C suffixes specify minimum hits. Its third summary count is the maximum recurrence of any column. Stability arrays give the mean and empirical 10th and 90th percentiles of 190 dependent pairwise correlations. They are descriptive.
 
-### 4. Generate Figures
+In controls, triples count conditional-feature selections, noise selections among columns 7–12 and total selections. In followup, triples count conditional-feature selections, gate selections and noise selections. Numeric keys 4 and 5 are repeated screens. The fixed-budget methods mean, peak and hits use only discovery rows. analysis_figures.py prints paired differences and exploratory 95% percentile intervals, resampling complete seed blocks across positive rates 10,000 times. Index 0 denotes the conditional feature and 1 denotes the gate.
 
-```bash
-python generate_all_figures.py
-```
+## Historical material
 
-Produces 11 publication-quality figures in `figures/` at 300 DPI.
+The older run_experiments_batched.py, run_exp15.py, generate_all_figures.py, requirements.txt, results/, figures/ and kitti_raw/ are retained for provenance. They are superseded for the revised study. Do not combine their results with this analysis. In particular the old experiment 2 kept the model fixed, experiment 3 used a single-row null for an any-row event, experiment 8 used synthetic variables and experiment 10 used only camera-derived features with a constructed label. The 39.3% figure was simulated occlusion prevalence. No measured LiDAR dependence, feature-specific significance or general superiority over other explainers is claimed.
 
-## Experiments Summary
-
-| # | Experiment | Dataset | Key Metric | Result |
-|---|-----------|---------|-----------|--------|
-| 1 | Narrative Disconnect | Sensorless Drive | NDS | 0.2764 |
-| 2 | Bootstrap Stability | Sensorless Drive | BSI | CFCA 0.9955, PFI 0.1871 |
-| 3 | Hidden Risk Detection | Sensorless Drive | Risks | Sensor_13, Sensor_36, Sensor_31 |
-| 4 | Actionability (RFE) | Covertype | AUAC | Comparable CFCA vs PFI |
-| 5 | Correlation Stress Test | Sensorless Drive | Stability | CFCA ~0.18 across all ρ |
-| 6 | Sensitivity Analysis | Sensorless Drive | Heatmap | T_global=10 detects up to 12 risks |
-| 7 | SECOM Audit | SECOM (446 features) | BSI | CFCA 0.5044, PFI NaN |
-| 8 | Simulated KITTI Fusion | KITTI (simulated) | Stability | BSI >0.97 |
-| 9 | Sensor Noise Robustness | Sensorless Drive | Correlation | >0.99 at 0.5σ noise |
-| 10 | Real KITTI Fusion | KITTI (real, 500 images) | BSI | CFCA 0.9736, PFI 0.9917 |
-| 11 | Ablation Study | Sensorless Drive | BSI | Incremental gain across 4 stages |
-| 15 | Benchmark Comparison | Sensorless Drive | BSI | CFCA 0.996, LIME 0.9995, FLocalX 0.992, GLEAMS 0.911, GLocalX 0.626, PFI 0.307 |
-
-## Key Findings
-
-1. **Narrative Disconnect**: CFCA achieves NDS=0.28, meaning 28% disagreement with PFI rankings—sufficient to cause misleading conclusions in safety audits.
-
-2. **Stability**: CFCA BSI=0.9955 (near-perfect) vs PFI BSI=0.1871 (unstable). This is the most decisive finding for safety certification.
-
-3. **Hidden Risks**: CFCA detects Sensor_13, Sensor_36, Sensor_31 as globally unimportant but locally critical—PFI would miss these entirely.
-
-4. **Robustness**: CFCA importance remains stable even at 0.5σ input noise, confirming reliability under sensor degradation.
-
-5. **Real KITTI**: On actual KITTI object detection data (500 images, 13 perception features), CFCA identifies detection count, confidence statistics, and object class composition as dominant features.
-
-6. **Benchmark Comparison**: CFCA (BSI=0.996) matches or exceeds LIME (0.9995), FLocalX (0.9923), GLEAMS (0.911), and GLocalX (0.626) in bootstrap stability. PFI (0.307) remains substantially less stable. CFCA provides both global and local importance with near-perfect reproducibility across bootstrap samples.
-
-## License
-
-This project is for academic research purposes only. Datasets are subject to their respective licenses.
-
-## Data Sources
-
-- **Sensorless Drive Diagnosis**: [UCI ML Repository](https://archive.ics.uci.edu/dataset/529/sensorless+drive+diagnosis)
-- **SECOM**: [UCI ML Repository](https://archive.ics.uci.edu/dataset/152/secom)
-- **KITTI**: [KITTI Vision Benchmark Suite](http://www.cvlibs.net/datasets/kitti/)
+Input data retain their respective source terms. See LICENSE for code licensing.
