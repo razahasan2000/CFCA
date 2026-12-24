@@ -1,18 +1,24 @@
-# CFCA | When stable rankings miss conditional features
+# The Blind Spots of Stable Feature Rankings in Explainable AI
 
-This replication evaluates Consistent Feature Contribution Aggregation as a descriptive screen for model behaviour. Global importance is standard mean absolute TreeSHAP. A flagged feature is a candidate for inspection. The results do not establish safety, causality or a controlled false discovery rate.
+Consistent Feature Contribution Aggregation (CFCA) screens for locally prominent predictors. In 62 of 73 refit pairs with rank correlation ≥ 0.90, both models missed the conditional predictor when the five globally leading features were excluded. Keeping all features eligible recovered it in both models in 55 of those 62 pairs.
 
-## Expanded study
+![CFCA screening architecture](illustrations/Figure_1.png)
 
-The expanded analysis includes **[extension/](extension/)** and **[study/](study/)**. These directories are already in this checkout. The archive extraction instructions in their original READMEs apply only if you start from the [earlier replication](https://github.com/razahasan2000/CFCA/tree/982499651a26778d00ea9c9b95c5dc63b004dfaa). The earlier experiments below remain part of the study.
+## Guide to the article and supplementary information
 
-| Manuscript | Evidence | Code and results |
+The [original analysis snapshot](https://github.com/razahasan2000/CFCA/tree/84577b58373a90a79fd9a3e6c647a29e13f7ea8e) remains available. This checkout also supplies Appendix C. In the combined supplementary archive, Supplementary File 1 corresponds to extension/ and study/ and Supplementary File 2 to revision/. The primary experiments run at the repository root. The five [manuscript illustrations](illustrations/) correspond to figures/ in the combined archive.
+
+| Main article | Supplement | Evidence |
 |---|---|---|
-| Sections 3–6 | Initial refits and simulation | Root-level scripts and JSON files described below |
-| Sections 7–8 and Appendix B | 480 simulation fits and SECOM reconstruction diagnostics | [Protocol](extension/README.md) · [Conditions](extension/conditions.csv) · [Residuals](extension/residuals.csv) |
-| Section 9 | Five future SECOM periods, two histories and eight configurations including the prior | [Fold scores](study/folds.csv) · [Predictions](study/probabilities.csv) · [Shift diagnostics](study/drift.csv) |
-| Section 10 | Hydraulic test rig, 2,205 cycles and 144 grouped condition profiles | [Performance](study/rig_summary.csv) · [Recurrence](study/recurrence.csv) · [Replacement](study/replacement.csv) |
-| Section 11 | Seven controlled input changes across 280 batches | [Localisation](study/localization.csv) · [Paired contrasts](study/contrasts.csv) |
+| Tables 1 and 3–5, Figures 1–3 | S1–S3 | Primary audits and simulations below |
+| Table 6, Figure 4 | S4–S5, Tables S1–S2 | [480 fits](extension/stress.csv), [two-slot clustering](revision/cluster_results.csv) |
+| Tables 7, 13–14, Appendix A | S6 | [Reference comparisons](extension/industrial.csv), [reconstruction](extension/residuals.csv) |
+| Table 8, Figure 5 | S7 | [Temporal scores](study/folds.csv), [predictions](study/probabilities.csv) |
+| Tables 9–11 and C1 | S8–S9 | [Triplets](study/replacement.csv), [profile flips](revision/profiles.csv), [stratified losses](revision/strata.csv) |
+| Tables 2 and 12 | S10–S11, Tables S3–S4 | [Interventions](study/fault_modes.csv), [contrasts](study/contrasts.csv) |
+| Appendices B and C | S12 | [Extended experiments](extension/README.md), [industrial protocols](study/README.md), [Appendix C](revision/README.md) |
+
+The two-cluster method selected column 6 in 0 of 480 two-slot discovery sets. The variable-length screen averaged 6.51 reviewed features with no exclusion. These budgets differ. Across 408 non-nominal task–profile pairs, mean class flip rates were 1.49% for budgeted CFCA and 30.62% for unrestricted local frequency. These are model responses to replacement. Physical fault causes remain unknown.
 
 ### Check supplied results
 
@@ -23,6 +29,7 @@ python -m pip install -r study/requirements.txt
 python verify.py
 (cd extension && python check.py)
 (cd study && python verify.py)
+(cd revision && python verify_revision.py)
 ```
 
 To regenerate experiments, follow the [extension instructions](extension/README.md) and the [industrial study instructions](study/README.md) from their respective directories. Regeneration overwrites the corresponding outputs. The prepared [cycle summaries](study/cycles.csv) are derived from [UCI Condition Monitoring of Hydraulic Systems](https://doi.org/10.24432/C5CW21) by Helwig, Pignanelli and Schütze, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The extraction script computes each physical channel’s mean, standard deviation, minimum and maximum per cycle.
