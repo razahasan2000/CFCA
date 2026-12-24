@@ -1,0 +1,8 @@
+# Supplementary File 2 — The Blind Spots of Stable Feature Rankings in Explainable AI
+
+Appendix C. Run in this directory with Python 3.11 or 3.12 and pip install -r requirements.txt. Inputs from https://github.com/razahasan2000/CFCA/tree/84577b58373a90a79fd9a3e6c647a29e13f7ea8e are extension/stress.py, extension/stress.csv, study/cycles.csv and study/replacement.csv. The new analyses are exploratory.
+
+1. Run OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python clusters.py to regenerate cluster_results.csv. Column cluster indicates inclusion of column 6 among two discovery selections. The remaining columns come from stress.csv. No confirmation test is applied to the two-slot comparisons.
+2. Run python subgroup.py to regenerate strata.csv and profiles.csv. Original donor RNG draws are replayed, and aggregate flips checked against replacement.csv. Blank losses indicate a single class. Table C1 uses unweighted nonmissing loss means by others and method. In profiles.csv filter target=1 for non-nominal targets and average flips by method, optionally restricting n=10. Profile delta is mean absolute probability change. No independent physical cause labels are inferred.
+3. Run python verify_revision.py to check the key results.
+The included cycles.csv can be used directly in place of extract.py. It contains four condition settings, one stability flag and summary statistics for 14 physical channels. Source: N. Helwig, E. Pignanelli and A. Schütze, Condition monitoring of hydraulic systems, UCI, https://doi.org/10.24432/C5CW21 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Transformation: each cycle becomes four summaries per physical channel. The raw archive is not redistributed.
