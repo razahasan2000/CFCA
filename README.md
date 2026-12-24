@@ -2,7 +2,42 @@
 
 This replication evaluates Consistent Feature Contribution Aggregation as a descriptive screen for model behaviour. Global importance is standard mean absolute TreeSHAP. A flagged feature is a candidate for inspection. The results do not establish safety, causality or a controlled false discovery rate.
 
-## Reproduce the revised study
+## Expanded study
+
+The expanded analysis includes **[extension/](extension/)** and **[study/](study/)**. These directories are already in this checkout. The archive extraction instructions in their original READMEs apply only if you start from the [earlier replication](https://github.com/razahasan2000/CFCA/tree/982499651a26778d00ea9c9b95c5dc63b004dfaa). The earlier experiments below remain part of the study.
+
+| Manuscript | Evidence | Code and results |
+|---|---|---|
+| Sections 3–6 | Initial refits and simulation | Root-level scripts and JSON files described below |
+| Sections 7–8 and Appendix B | 480 simulation fits and SECOM reconstruction diagnostics | [Protocol](extension/README.md) · [Conditions](extension/conditions.csv) · [Residuals](extension/residuals.csv) |
+| Section 9 | Five future SECOM periods, two histories and eight configurations including the prior | [Fold scores](study/folds.csv) · [Predictions](study/probabilities.csv) · [Shift diagnostics](study/drift.csv) |
+| Section 10 | Hydraulic test rig, 2,205 cycles and 144 grouped condition profiles | [Performance](study/rig_summary.csv) · [Recurrence](study/recurrence.csv) · [Replacement](study/replacement.csv) |
+| Section 11 | Seven controlled input changes across 280 batches | [Localisation](study/localization.csv) · [Paired contrasts](study/contrasts.csv) |
+
+### Check supplied results
+
+Use Python 3.12 on Linux x86-64 in a fresh virtual environment. From the repository root run
+
+```bash
+python -m pip install -r study/requirements.txt
+python verify.py
+(cd extension && python check.py)
+(cd study && python verify.py)
+```
+
+To regenerate experiments, follow the [extension instructions](extension/README.md) and the [industrial study instructions](study/README.md) from their respective directories. Regeneration overwrites the corresponding outputs. The prepared [cycle summaries](study/cycles.csv) are derived from [UCI Condition Monitoring of Hydraulic Systems](https://doi.org/10.24432/C5CW21) by Helwig, Pignanelli and Schütze, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The extraction script computes each physical channel’s mean, standard deviation, minimum and maximum per cycle.
+
+### What changed
+
+- Making all features eligible raised simulated conditional recovery from 10.0% to 76.5% while increasing mean review burden from 1.58 to 6.51 features per fit.
+- Split-preserving recoding reduced interventional SHAP reconstruction failures from 7,946 to zero over 24,000 row–fit evaluations at the 0.00001 threshold. Predictions and leaf assignments stayed identical.
+- Expanding-window CatBoost achieved the highest mean SECOM AUROC (0.637). Its individual period scores ranged from 0.491 to 0.731.
+- On the hydraulic rig, skipping the four leading sensors lowered mean Jaccard overlap from 0.801 to 0.290. Component labels establish operating conditions, not individual sensor defects.
+- Budgeted CFCA recall at three was 5.0% on Drive and 0% on SECOM. Paired SHAP reached 98.2% and 71.1% with access to clean counterparts. Direct input comparison recovered every injected change with that same advantage.
+
+![SECOM future-period results](study/periods.png)
+
+## Reproduce the original replication (Sections 3–6)
 
 Use Python 3.12 in a fresh environment. Run from the repository root on the master branch. Input files are already in data/. The four experiment commands overwrite their corresponding JSON outputs. Run verify.py first to check the archived results.
 
