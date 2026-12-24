@@ -34,6 +34,7 @@ for ax,family in zip(axs,['RF','GB']):
     ax.spines[['top','right']].set_visible(False)
 axs[0].invert_yaxis()
 fig.legend(*axs[0].get_legend_handles_labels(),loc='outside lower center',ncol=3,frameon=False,title='Number of globally leading features skipped')
+fig.get_layout_engine().set(wspace=0.19)
 fig.savefig('screening.png',dpi=300)
 rows=[]
 for name in ['unscaled','secom','repaired']:
